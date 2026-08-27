@@ -1,11 +1,78 @@
-version: '3.4'
-
+# miticapua (pua) stack for Synology Container Manager: the app plus its
+# Postgres, so the whole thing is one self-contained project.
+#
+# The database is the SAME data that has always been there. Postgres stores it
+# in a bind mount on the NAS filesystem (/volume1/docker/postgres-pua), not in
+# a Docker volume, so adopting the previously-standalone `postgres-pua`
+# container into this project is purely a matter of pointing an identical
+# image (postgres:16.1-alpine) at that same directory. No dump, no restore,
+# no data movement. Because it is a bind mount, even `docker compose down -v`
+# cannot remove it.
+#
+# No `version:` key -- obsolete in the compose spec, and it only warns.
 services:
   postgres:
-    image: postgres:16.1
-    ports:
-      - "5432:5432"
+    # Pinned to 16.1-alpine, exactly matching the image the existing data
+    # directory was created by. Same major version is what makes the data
+    # readable; keeping the exact tag also keeps the postgres uid at 70
+    # (the alpine images use 70, the Debian-based ones 999) -- switching
+    # would make the existing PGDATA unreadable. Do not add a `user:` key
+    # here for the same reason.
+    image: postgres:16.1-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: "root"
-      POSTGRES_PASSWORD: "root"
-      POSTGRES_DB: "pua"
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-pua}
+    # PGDATA_HOST_PATH is set in .env (on the NAS:
+    # /volume1/docker/postgres-pua) rather than hardcoded, so the compose file
+    # stays portable and a clean redeploy can never silently point production
+    # at the wrong directory.
+    volumes:
+      - ${PGDATA_HOST_PATH:-./pgdata}:/var/lib/postgresql/data
+    # Kept published on 8009 as before, for anything that connects from
+    # outside the project. The app itself no longer uses it.
+    ports:
+      - "${DB_PORT_BINDING:-8009:5432}"
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-root} -d ${POSTGRES_DB:-pua}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # No container_name: the old Jenkins-era `docker run --name pua-app`
+    # container used to collide with it. Compose names this miticapua-app-1.
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Plain-string form, not the `- path: .env / required: false` long form:
+    # Container Manager's bundled docker-compose (v2.20.1) predates the
+    # `required` key and fails validation on it ("env_file.0 must be a
+    # string"). Failing loudly on a missing .env is right here anyway.
+    env_file:
+      - .env
+    # application.properties interpolates all five with no fallback, so the
+    # app will not start if any is missing. DB_HOST/DB_PORT are the compose
+    # service name and its internal port -- NOT the NAS's LAN IP as the old
+    # Jenkins deploy used. That LAN-IP dependency is exactly what took the app
+    # down when the network moved from 192.168.0.x to 192.168.1.x; on the
+    # project network this cannot happen again.
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-pua}
+      DB_USER: ${POSTGRES_USER:-root}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    # 8002 is the port the Jenkins deploy used, kept so existing links still
+    # work. Set APP_PORT_BINDING in .env to bind to the NAS's LAN IP
+    # specifically instead of every interface.
+    ports:
+      - "${APP_PORT_BINDING:-8002:8080}"
