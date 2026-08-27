@@ -52,7 +52,10 @@ NAS_DOCKER_COMPOSE="${NAS_DOCKER_COMPOSE:-/volume1/@appstore/ContainerManager/us
 # a port clash on 8002/8009, and containers CM does not know about. Passing -p
 # makes the CLI and the GUI operate on the same containers.
 NAS_COMPOSE_PROJECT="${NAS_COMPOSE_PROJECT:-pua}"
-APP_URL="${APP_URL:-http://192.168.1.220:8002}"
+# Derived from NAS_HOST rather than repeating the address, so there is only
+# one place to change when the NAS moves. (myfin's copy of this script had
+# both hardcoded separately and they drifted apart when the LAN changed.)
+APP_URL="${APP_URL:-http://$NAS_HOST:8002}"
 
 NO_CACHE=""
 if [ "${1:-}" = "--no-cache" ]; then
