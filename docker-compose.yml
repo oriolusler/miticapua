@@ -66,6 +66,7 @@ services:
     # down when the network moved from 192.168.0.x to 192.168.1.x; on the
     # project network this cannot happen again.
     environment:
+      BACKWEB_PASSWORD: ${BACKWEB_PASSWORD:-}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${POSTGRES_DB:-pua}

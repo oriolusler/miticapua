@@ -87,3 +87,7 @@ sudo docker exec pua-postgres-1 pg_dump -U root -d pua | gzip > pua-backup.sql.g
 
 Note `/tmp` on the NAS is tmpfs (RAM-backed) — write backups to `/volume1/…`,
 not `/tmp`, or they vanish on reboot.
+
+## Backweb
+
+Set `BACKWEB_PASSWORD` in the Compose host’s `.env` and recreate the app. Open `/backweb` over HTTPS. An empty password disables login.

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ca">
+<head th:replace="~{common :: head('Accés privat')}"></head>
+<body>
+<header th:replace="~{common :: top}"></header>
+<main>
+<h1>Accés privat</h1>
+<form class="stack" method="post" th:action="@{/backweb}">
+    <label>Contrasenya<input type="password" name="password" autocomplete="current-password" required></label>
+    <p th:if="${param.error}" role="alert">Accés denegat. Revisa la contrasenya.</p>
+    <button>Entra a l’arxiu</button>
+</form>
+</main>
+</body>
+</html>

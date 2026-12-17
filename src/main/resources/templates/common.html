@@ -1,0 +1,11 @@
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · Mítica Pua|"></title>
+    <link rel="stylesheet" th:href="@{/pua.css}">
+</head>
+<header th:fragment="top">
+    <a th:href="@{/}">Mítica Pua</a>
+    <form th:if="${pues != null}" method="post" th:action="@{/backweb/logout}"><button class="link">Surt</button></form>
+    <a th:if="${pua != null or puesCount != null}" th:href="@{/backweb}">Arxiu ↗</a>
+</header>

@@ -1,275 +1,106 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Product</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            font-size: 18px;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 0;
-        }
-
-        .container {
-            max-width: 600px;
-            margin: 50px auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-        }
-
-        h2 {
-            margin-bottom: 20px;
-            font-size: 24px;
-            color: #333;
-        }
-
-        form {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        textarea,
-        input,
-        select,
-        button {
-            padding: 10px;
-            margin-top: 8px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        button {
-            background-color: #007bff;
-            color: #fff;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background-color: #0056b3;
-        }
-
-        #imagePreviewContainer {
-            display: flex;
-            flex-wrap: wrap;
-            margin-top: 10px;
-        }
-
-        .previewImage {
-            max-width: 185px;
-            max-height: 185px;
-            margin: 5px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            overflow: hidden;
-        }
-
-        .previewImage img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        @media screen and (max-width: 600px) {
-            .container {
-                margin: 20px;
-            }
-
-            .previewImage {
-                max-width: 160px;
-                max-height: 160px;
-            }
-        }
-
-        li {
-            text-align: center;
-            list-style: none;
-        }
-
-        /* Center the checkbox and label within the <label> */
-        label {
-            display: flex;
-            align-items: center;
-        }
-
-        /* Optional styling for better appearance */
-        input[type="checkbox"] {
-            margin-right: 5px; /* Add some spacing between the checkbox and the label */
-        }
-
-        .beautiful-selector {
-            appearance: none;
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            background-color: #ffffff;
-            border: 1px solid #3498db;
-            padding: 10px;
-            border-radius: 5px;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        /* Style the dropdown arrow */
-        .beautiful-selector::after {
-            content: '▼'; /* Unicode character for down arrow */
-            position: absolute;
-            top: 50%;
-            right: 10px;
-            transform: translateY(-50%);
-        }
-
-        /* Style the options in the dropdown */
-        .beautiful-selector option {
-            background-color: #ffffff;
-            color: #333333;
-        }
-        .character-counter {
-            font-size: 12px;
-            bottom: 8px;
-            right: 8px;
-            color: #999;
-        }
-
-        textarea{
-            font-size: 16px;
-        }
-    </style>
-
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
-    <script src="https://cdn.rawgit.com/harvesthq/chosen/gh-pages/chosen.jquery.min.js"></script>
-    <link href="https://cdn.rawgit.com/harvesthq/chosen/gh-pages/chosen.min.css" rel="stylesheet"/>
-</head>
+<!doctype html>
+<html lang="ca">
+<head th:replace="~{common :: head('Nova pua')}"></head>
 <body>
-<div class="container">
-    <h2>Afageix una nova pua</h2>
-    <form action="/add" method="post" enctype="multipart/form-data">
-
-        <div class="form-group">
-            <label for="reporter">Reporter:</label>
-            <select id="reporter" name="reporter" class="beautiful-selector" required>
-                <option selected="selected"></option>
-                <option th:each="puero : ${pueros}" th:value="${puero}" th:text="${puero}"></option>
-            </select>
+<header th:replace="~{common :: top}"></header>
+<main>
+    <h1>Nova pua</h1>
+    <form class="stack" th:action="@{/add}" method="post" enctype="multipart/form-data">
+        <div class="row">
+            <label>Qui ho explica?
+                <select name="reporter" required>
+                    <option value="">Tria el nom</option>
+                    <option th:each="name : ${pueros}" th:text="${name}"></option>
+                </select>
+            </label>
+            <label>Data<input type="date" name="occurredAt" th:value="${#temporals.createToday()}" required></label>
         </div>
-
-        <div class="form-group">
-            <label for="pueros">Qui ha fet la pua? (Pueros):</label>
-            <select id="pueros" name="pueros" multiple="multiple" class="chosen-select" required>
-                <option th:each="puero : ${pueros}" th:value="${puero}" th:text="${puero}"></option>
-            </select>
+        <fieldset th:each="group : ${ {'pueros','victims'} }">
+            <legend th:text="${group == 'pueros' ? 'Qui ha fet la pua?' : 'Qui ha rebut la pua?'}"></legend>
+            <div class="names">
+                <label th:each="name : ${pueros}">
+                    <input type="checkbox" th:name="${group}" th:value="${name}">
+                    <span th:text="${name}"></span>
+                </label>
+            </div>
+        </fieldset>
+        <label>Què ha passat? <small id="count">0 / 2450</small>
+            <textarea name="description" rows="3" maxlength="2450" required placeholder="Explica la pua…"></textarea>
+        </label>
+        <div>
+            <label class="upload">＋ Afegeix fotos, vídeos o àudio
+                <input type="file" name="imageFile" accept="image/*,video/*,audio/*" multiple>
+            </label>
+            <small>Fins a 50 MB en total</small>
+            <div id="preview"></div>
+            <div id="fileError" role="alert"></div>
         </div>
-
-        <div class="form-group">
-            <label for="victims">Víctimes:</label>
-            <select id="victims" name="victims" multiple="multiple" class="chosen-select">
-                <option th:each="puero : ${pueros}" th:value="${puero}" th:text="${puero}"></option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="occurredAt">Data</label>
-            <input type="date" id="occurredAt" name="occurredAt" required>
-        </div>
-
-        <div class="form-group">
-            <label for="description">Descripció</label>
-            <textarea
-                    class="resizable-vertical-input"
-                    rows="3"
-                    id="description"
-                    name="description"
-                    required
-                    oninput="autoIncrementHeight(this); updateCharacterCount()"
-            ></textarea>
-            <div class="character-counter" id="characterCount">0/2450</div>
-
-        </div>
-
-        <div class="form-group">
-            <label for="imageFile">Imatges</label>
-            <input type="file" class="form-control-file" id="imageFile" name="imageFile" accept="image/*" multiple>
-            <div id="imagePreviewContainer"></div>
-        </div>
-        <button type="submit">Enviar pua</button>
+        <button>Envia la pua</button>
     </form>
-</div>
+</main>
 <script>
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('occurredAt').value = today;
+    const form = document.querySelector('.stack');
+    const authors = form.elements.pueros;
+    function validateAuthors() {
+        authors[0].required = !Array.from(authors).some(input => input.checked);
+    }
+    form.addEventListener('change', validateAuthors);
+    validateAuthors();
 
-    document.getElementById('imageFile').addEventListener('change', previewImages);
+    const story = form.elements.description;
+    story.oninput = () => {
+        document.querySelector('#count').textContent = story.value.length + ' / 2450';
+        story.style.height = 'auto';
+        story.style.height = story.scrollHeight + 2 + 'px';
+    };
 
-    function previewImages() {
-        const input = document.getElementById('imageFile');
-        const previewContainer = document.getElementById('imagePreviewContainer');
+    const files = form.elements.imageFile;
+    const preview = document.querySelector('#preview');
+    const error = document.querySelector('#fileError');
+    const selected = new Set();
+    files.onchange = () => {
+        error.textContent = '';
+        for (const file of files.files) {
+            if (!file.size || !/^(image|video|audio)\//.test(file.type) || file.type === 'image/svg+xml') {
+                error.textContent = 'Fitxer buit o format no admès: ' + file.name;
+                continue;
+            }
+            selected.add(file);
+        }
+        renderFiles();
+    };
 
-        previewContainer.innerHTML = '';
-
-        for (const file of input.files) {
-            const reader = new FileReader();
-
-            reader.onload = function (e) {
-                const previewImageContainer = document.createElement('div');
-                previewImageContainer.className = 'previewImage';
-
-                const previewImage = document.createElement('img');
-                previewImage.src = e.target.result;
-                previewImage.alt = 'Image Preview';
-
-                previewImage.addEventListener('click', function () {
-                    const result = window.confirm("Borrar foto?");
-                    if (result) {
-                        previewContainer.removeChild(previewImageContainer);
-
-                    }
-                });
-
-                previewImageContainer.appendChild(previewImage);
-
-                previewContainer.appendChild(previewImageContainer);
+    function renderFiles() {
+        const transfer = new DataTransfer();
+        let size = 0;
+        preview.replaceChildren();
+        for (const file of selected) {
+            transfer.items.add(file);
+            size += file.size;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Elimina ' + file.name);
+            if (file.type.startsWith('image/')) {
+                const photo = new Image();
+                photo.alt = file.name;
+                photo.onload = photo.onerror = () => URL.revokeObjectURL(photo.src);
+                photo.src = URL.createObjectURL(file);
+                remove.append(photo);
+            } else {
+                remove.textContent = file.name;
+            }
+            remove.onclick = () => {
+                selected.delete(file);
+                error.textContent = '';
+                renderFiles();
             };
-
-            reader.readAsDataURL(file);
+            preview.append(remove);
         }
+        files.files = transfer.files;
+        const tooLarge = size > 50000000;
+        if (tooLarge) error.textContent = 'Superes els 50 MB. Treu algun fitxer per continuar.';
+        form.querySelector(':scope > button').disabled = tooLarge;
     }
-
-    function autoIncrementHeight(textarea) {
-        // Set the height to auto to allow the textarea to resize based on content
-        textarea.style.height = 'auto';
-        // Set the height to the scrollHeight (actual content height)
-        textarea.style.height = textarea.scrollHeight + 'px';
-    }
-
-    function updateCharacterCount() {
-        var textarea = document.getElementById('description');
-        var counter = document.getElementById('characterCount');
-        var maxLength = 2450; // Set your desired character limit
-
-        var currentLength = textarea.value.length;
-        counter.textContent = currentLength + '/' + maxLength;
-
-        // You can add additional logic here, such as disabling the textarea if the limit is reached
-        if (currentLength > maxLength) {
-            textarea.value = textarea.value.substring(0, maxLength);
-            counter.style.color = 'red';
-        } else {
-            counter.style.color = '#999';
-        }
-    }
-
-    $(".chosen-select").chosen({
-        no_results_text: "Oops, nothing found!"
-    })
 </script>
 </body>
 </html>

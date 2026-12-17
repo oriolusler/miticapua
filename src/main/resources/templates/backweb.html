@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ca">
+<head th:replace="~{common :: head('Arxiu de pues')}"></head>
+<body>
+<header th:replace="~{common :: top}"></header>
+<main>
+<h1>Arxiu de pues</h1>
+<form class="filter" th:action="@{/backweb}">
+    <label>Any <input type="number" name="year" min="1" max="9999" th:value="${year}" required></label>
+    <button>Filtra</button>
+</form>
+<p th:if="${pues.empty}">No hi ha pues aquest any.</p>
+<article th:each="pua : ${pues}">
+    <h2 th:text="${#temporals.format(pua.occurredAt, 'dd/MM/yyyy')}"></h2>
+    <strong th:text="${#strings.listJoin(pua.pueros, ', ')}"></strong>
+    <span th:unless="${#lists.isEmpty(pua.victims)}">→</span> <span th:text="${#strings.listJoin(pua.victims, ', ')}"></span>
+    <p th:text="${pua.description}"></p>
+    <small th:text="|Ho explica: ${pua.reporter}|"></small>
+    <div th:each="file : ${media[pua.id]}" th:with="url=@{/get-image/{id}(id=${file.id})}">
+        <video th:if="${#strings.startsWith(file.type,'video/')}" th:src="${url}" controls preload="none"></video>
+        <audio th:if="${#strings.startsWith(file.type,'audio/')}" th:src="${url}" controls preload="none"></audio>
+        <a th:if="${#strings.startsWith(file.type,'image/')}" th:href="${url}">
+            <img th:src="${url}" loading="lazy" alt="Imatge de la pua">
+        </a>
+    </div>
+</article>
+</main>
+</body>
+</html>
